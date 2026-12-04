@@ -1,4 +1,4 @@
-# DESIGN.md — Senggol Pesta! (Tema: Pesta Kue Tart)
+# DESIGN.md — Cake Bump! (Tema: Pesta Kue Tart)
 
 ## 1. Visual Direction & Vibe
 - **Konsep:** *Tactile Bakery Party* — cerah, empuk, ceria, dan ramah keluarga (terinspirasi dari *Overcooked*, *Fall Guys*, dan *Mario Party*).

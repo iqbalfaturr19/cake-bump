@@ -1,5 +1,5 @@
 /**
- * Senggol Pesta! - "Raja Meja Makan" Host Script
+ * Cake Bump! - "Raja Meja Makan" Host Script
  * Tema: Pesta Kue Tart (Tactile Bakery Party)
  */
 document.addEventListener('DOMContentLoaded', () => {

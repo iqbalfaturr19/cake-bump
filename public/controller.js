@@ -1,6 +1,6 @@
 /**
  * public/controller.js
- * Mobile web controller for "Senggol Pesta!" party game.
+ * Mobile web controller for "Cake Bump!" party game.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
