@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <!-- Google Fonts Fredoka -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Senggol Pesta! - Controller</title>
+    <!-- Google Fonts Fredoka -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            font-family: 'Fredoka', sans-serif;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #FFF0F3;
+            color: #3D2314;
+        }
+        /* Kunci sentuhan & anti-scroll HANYA saat layar controller aktif */
+        #controller-view, #controller-view * {
+            touch-action: none;
+        }
+        .landscape-warning {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(15, 23, 42, 0.95);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+        }
+        @media (orientation: portrait) {
+            .landscape-warning { display: flex; }
+        }
+    </style>
+</head>
+<body class="w-screen h-dvh bg-[#FFF0F3] text-[#3D2314] flex flex-col overflow-hidden">
+    <div id="landscape-warning" class="landscape-warning">
+        <div class="text-6xl mb-4 animate-bounce">📱🔄</div>
+        <h2 class="text-2xl font-black mb-2 text-[#FF4D6D]">PUTAR HP KE LANDSCAPE</h2>
+        <p class="text-sm text-[#6B4226] max-w-xs">Game "Senggol Pesta!" dirancang untuk dimainkan dalam mode mendatar.</p>
+    </div>
+
+    <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-[#FFF5F7]/95 flex flex-col items-center justify-center p-6 text-center text-[#3D2314]">
+        <div id="modal-icon" class="text-5xl mb-3">⚠️</div>
+        <h3 id="modal-title" class="text-2xl font-bold mb-2">Room Ditutup</h3>
+        <p id="modal-message" class="text-sm text-[#6B4226] mb-6">Sesi permainan telah berakhir.</p>
+        <button onclick="window.location.reload()" class="bg-gradient-to-r from-[#FF4D6D] to-[#FF8FA3] text-white font-bold px-8 py-3 rounded-2xl shadow-lg border-b-4 border-[#C9184A]">MAIN LAGI</button>
+    </div>
+
+    <!-- LAYAR JOIN -->
+    <div id="join-view" style="touch-action: pan-y;" class="flex-1 flex flex-col landscape:flex-row items-center justify-center p-4 landscape:gap-6 max-w-md landscape:max-w-2xl mx-auto w-full overflow-y-auto">
+        <div class="text-center landscape:text-left mb-4 landscape:mb-0 landscape:w-2/5 shrink-0">
+            <h1 class="text-3xl landscape:text-3xl mb-1" style="color: #FF4D6D;">SENGGOL PESTA!</h1>
+            <p class="text-[#6B4226] text-xs font-semibold">Mobile Controller</p>
+        </div>
+        <form id="join-form" class="w-full landscape:w-3/5 bg-white border-4 border-[#FF8FA3] p-5 rounded-3xl shadow-2xl space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-[#6B4226] mb-1">Kode Room</label>
+                    <input type="text" id="input-room-code" maxlength="4" placeholder="ABCD" required
+                        class="w-full bg-[#FFF5F7] border-2 border-[#FF8FA3] rounded-2xl px-3 py-2 text-center text-xl font-black tracking-widest uppercase text-[#3A86FF] focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-[#6B4226] mb-1">Nama Pemain</label>
+                    <input type="text" id="input-player-name" maxlength="12" placeholder="Max 12 huruf" required
+                        class="w-full bg-[#FFF5F7] border-2 border-[#FF8FA3] rounded-2xl px-3 py-2 text-center text-base font-bold text-[#3D2314] focus:outline-none">
+                </div>
+                <div class="w-full">
+                    <label for="select-avatar" class="block text-[10px] font-bold uppercase text-[#6B4226] mb-1">Pilih Karakter Kue</label>
+                    <div class="flex items-center gap-2.5 w-full">
+                        <div id="avatar-preview-dot" class="w-11 h-11 rounded-2xl border-2 border-[#FF8FA3] flex items-center justify-center text-2xl shrink-0 shadow-sm transition-colors" style="background-color: #D97706;">🍩</div>
+                        <select id="select-avatar" class="flex-1 min-w-0 w-full bg-[#FFF5F7] border-2 border-[#FF8FA3] rounded-2xl px-3.5 py-2.5 text-base font-bold text-[#3D2314] focus:outline-none">
+                            <!-- Diisi otomatis oleh controller.js -->
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div id="join-error" class="text-rose-600 text-xs font-bold text-center hidden"></div>
+            <button type="submit" class="w-full bg-gradient-to-r from-[#FF4D6D] to-[#FF8FA3] text-white font-black py-3.5 rounded-2xl shadow-xl border-b-4 border-[#C9184A] text-base tracking-wider active:translate-y-1 active:border-b-2">GABUNG PESTA</button>
+        </form>
+    </div>
+
+    <!-- LAYAR CONTROLLER -->
+    <div id="controller-view" class="hidden flex-1 flex flex-col w-full h-full relative overflow-hidden">
+        <header id="controller-header" class="flex items-center justify-between px-4 py-2 bg-white/90 border-b-2 border-[#FF8FA3] shrink-0 h-14 shadow-sm">
+            <div class="flex items-center space-x-3">
+                <div id="player-avatar-badge" title="Tap untuk ganti avatar" class="w-10 h-10 rounded-2xl flex items-center justify-center text-2xl shadow-inner bg-[#FFF9EC] border-2 border-[#FFBE0B] cursor-pointer active:scale-90 transition-transform">🎮</div>
+                <div>
+                    <div id="player-display-name" class="font-extrabold text-sm tracking-wide leading-tight text-[#3D2314]">Player</div>
+                    <div id="player-status-badge" class="text-[10px] font-bold text-[#6B4226] tracking-wider">SIAP</div>
+                </div>
+            </div>
+            <div id="vip-controls" class="hidden">
+                <button id="btn-start-game" class="bg-gradient-to-r from-[#06D6A0] to-[#3A86FF] text-white font-black px-5 py-2 rounded-2xl shadow-lg text-xs tracking-wider border-b-2 border-[#059669] animate-pulse">MULAI / MAIN LAGI</button>
+            </div>
+            <div class="text-right">
+                <div class="text-[10px] font-bold text-[#6B4226] uppercase tracking-wider">ROOM</div>
+                <div id="header-room-code" class="font-black text-[#3A86FF] text-sm tracking-widest">----</div>
+            </div>
+        </header>
+        <div class="flex-1 flex flex-row relative w-full h-[calc(100%-3.5rem)]">
+            <div id="joystick-zone" class="w-1/2 h-full relative flex items-center justify-center border-r-2 border-[#FF8FA3]/30 bg-[#FFF5F7]/30">
+                <div class="text-[#6B4226]/60 text-xs font-bold tracking-widest uppercase pointer-events-none select-none absolute">GESER UNTUK GERAK</div>
+                <div id="joystick-base" class="absolute w-36 h-36 rounded-full border-4 border-[#FF8FA3] bg-white/80 hidden items-center justify-center pointer-events-none shadow-lg">
+                    <div id="joystick-stick" class="w-16 h-16 rounded-full bg-[#FF4D6D] shadow-md border-2 border-white"></div>
+                </div>
+            </div>
+            <div class="w-1/2 h-full flex flex-col justify-between p-4 bg-[#FFF5F7]/10">
+                <div class="flex justify-end pt-2">
+                    <button id="btn-item" class="w-32 h-16 rounded-2xl bg-white border-2 border-[#FFBE0B] text-[#6B4226] font-extrabold text-xs tracking-wider shadow-md flex flex-col items-center justify-center opacity-40 pointer-events-none">
+                        <span>📦 ITEM</span>
+                        <span id="item-name-label" class="text-[10px] font-normal mt-0.5">KOSONG</span>
+                    </button>
+                </div>
+                <div class="flex justify-end pb-4">
+                    <button id="btn-dash" class="w-48 h-28 rounded-3xl bg-gradient-to-tr from-[#FF4D6D] to-[#FFBE0B] text-white font-black text-lg tracking-widest shadow-2xl border-b-6 border-[#C9184A] flex flex-col items-center justify-center active:translate-y-2 active:border-b-2">
+                        <span id="dash-btn-icon" class="text-2xl mb-0.5">🔥</span>
+                        <span id="dash-btn-text">SENGGOOOL!</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/controller.js"></script>
+</body>
+</html>
