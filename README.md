@@ -1,4 +1,4 @@
-# Senggol Pesta! — Raja Meja Makan (Pesta Kue Tart)
+# Cake Bump!
 
 Local multiplayer party game bertema **Pesta Kue Tart** dengan arsitektur **Host-Authoritative Relay**: layar utama (laptop/TV) menjalankan simulasi fisika, AI bot, rendering Canvas 2D, dan synthesizer audio, sementara HP pemain berfungsi sebagai *wireless controller* via jaringan lokal (Wi-Fi).
 
