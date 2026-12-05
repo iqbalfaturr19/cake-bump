@@ -1,7 +1,3 @@
-/**
- * Cake Bump! - "Raja Meja Makan" Host Script
- * Tema: Pesta Kue Tart (Tactile Bakery Party)
- */
 document.addEventListener('DOMContentLoaded', () => {
     const socket = io();
     const lobbyScreen = document.getElementById('lobby-screen');
@@ -30,6 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let timerInterval = null;
     let giftTimer = null;
     let audioCtx = null;
+    let bgmMuted = false;
 
     // Efek visual pesta
     let screenShake = 0;
@@ -49,14 +46,19 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     function initAudio() {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+        }
     }
 
     function playSound(type) {
         try {
             initAudio();
-            if (!audioCtx) return;
+            if (!audioCtx || audioCtx.state !== 'running') return;
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
             osc.connect(gain);
@@ -103,32 +105,29 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {}
     }
 
-    // --- DYNAMIC PARTY BGM (WEB AUDIO SYNTH) ---
+    // --- DYNAMIC PARTY BGM & LOBBY BGM (WEB AUDIO SYNTH) ---
     let bgmPlaying = false;
-    let bgmMuted = false;
     let bgmStep = 0;
     let bgmTimeout = null;
     let isHurryUp = false;
 
-    // Unlock audio otomatis saat ada klik/tombol di laptop
-    ['click', 'keydown'].forEach(evt => {
-        document.addEventListener(evt, () => initAudio(), { once: true });
-    });
+    let lobbyBgmPlaying = false;
+    let lobbyBgmStep = 0;
+    let lobbyBgmTimeout = null;
 
-    // Tombol Mute/Unmute BGM mengambang di pojok layar
-    const muteBtn = document.createElement('button');
-    muteBtn.textContent = '🔊 BGM';
-    muteBtn.style.cssText = 'position:fixed; bottom:16px; right:16px; z-index:50; background:#FFFFFF; color:#3D2314; border:3px solid #FF8FA3; border-bottom-width:5px; border-radius:14px; padding:6px 14px; font-family:Fredoka,sans-serif; font-weight:700; font-size:0.9rem; cursor:pointer; box-shadow:0 4px 12px rgba(61,35,20,0.12);';
-    muteBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        initAudio();
-        bgmMuted = !bgmMuted;
-        muteBtn.textContent = bgmMuted ? '🔇 MUTE' : '🔊 BGM';
-        muteBtn.style.opacity = bgmMuted ? '0.65' : '1';
-    });
-    document.body.appendChild(muteBtn);
+    const LOBBY_MELODY = [
+        523.25, 659.25, 783.99, 659.25,
+        880.00, 783.99, 659.25, 587.33,
+        698.46, 880.00, 783.99, 659.25,
+        587.33, 659.25, 523.25, 0
+    ];
+    const LOBBY_BASS = [
+        130.81, 0, 130.81, 0,
+        164.81, 0, 196.00, 0,
+        174.61, 0, 174.61, 0,
+        196.00, 0, 130.81, 0
+    ];
 
-    // Pola 32-ketuk (4 bar) melodi & bass ceria C Mayor
     const BGM_MELODY = [
         523.25, 0, 659.25, 523.25, 783.99, 0, 659.25, 0,
         698.46, 0, 880.00, 698.46, 783.99, 659.25, 587.33, 0,
@@ -160,8 +159,42 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {}
     }
 
+    function playLobbyBgmStep(step) {
+        if (bgmMuted || gameState !== 'LOBBY') return;
+        const melFreq = LOBBY_MELODY[step];
+        const bassFreq = LOBBY_BASS[step];
+        if (melFreq > 0) {
+            playSynthNote(melFreq, 0.2, 'triangle', 0.06);
+            playSynthNote(melFreq * 2, 0.12, 'sine', 0.015);
+        }
+        if (bassFreq > 0) {
+            playSynthNote(bassFreq, 0.3, 'sine', 0.075);
+        }
+    }
+
+    function scheduleNextLobbyBgmStep() {
+        if (!lobbyBgmPlaying || gameState !== 'LOBBY') return;
+        playLobbyBgmStep(lobbyBgmStep);
+        lobbyBgmStep = (lobbyBgmStep + 1) % LOBBY_MELODY.length;
+        lobbyBgmTimeout = setTimeout(scheduleNextLobbyBgmStep, 240);
+    }
+
+    function startLobbyBgm() {
+        stopLobbyBgm();
+        if (gameState !== 'LOBBY') return;
+        lobbyBgmPlaying = true;
+        lobbyBgmStep = 0;
+        scheduleNextLobbyBgmStep();
+    }
+
+    function stopLobbyBgm() {
+        lobbyBgmPlaying = false;
+        if (lobbyBgmTimeout) clearTimeout(lobbyBgmTimeout);
+        lobbyBgmTimeout = null;
+    }
+
     function playBgmStep(step) {
-        const pitchMult = isHurryUp ? 1.05946 : 1.0; // Naik 1 semitone saat 10 detik terakhir
+        const pitchMult = isHurryUp ? 1.05946 : 1.0;
         const melFreq = BGM_MELODY[step];
         const bassFreq = BGM_BASS[step];
         if (melFreq > 0) playSynthNote(melFreq * pitchMult, 0.16, 'sine', 0.07);
@@ -197,6 +230,33 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => playSynthNote(freq, 0.35, 'triangle', 0.12), idx * 110);
         });
     }
+
+    // Tombol Mute/Unmute BGM mengambang di pojok layar
+    const muteBtn = document.createElement('button');
+    muteBtn.type = 'button';
+    muteBtn.textContent = '🔊 BGM';
+    muteBtn.style.cssText = 'position:fixed; bottom:16px; right:16px; z-index:50; background:#FFFFFF; color:#3D2314; border:3px solid #FF8FA3; border-bottom-width:5px; border-radius:14px; padding:6px 14px; font-family:Fredoka,sans-serif; font-weight:700; font-size:0.9rem; cursor:pointer; box-shadow:0 4px 12px rgba(61,35,20,0.12);';
+    muteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        initAudio();
+        bgmMuted = !bgmMuted;
+        muteBtn.textContent = bgmMuted ? '🔇 MUTE' : '🔊 BGM';
+        muteBtn.style.opacity = bgmMuted ? '0.65' : '1';
+        if (!bgmMuted && gameState === 'LOBBY' && !lobbyBgmPlaying) {
+            startLobbyBgm();
+        }
+    });
+    document.body.appendChild(muteBtn);
+
+    // Nyalakan BGM lobi saat user pertama kali klik/tekan tombol di lobi
+    ['click', 'keydown'].forEach(evt => {
+        document.addEventListener(evt, () => {
+            initAudio();
+            if (gameState === 'LOBBY' && !lobbyBgmPlaying && !bgmMuted) {
+                startLobbyBgm();
+            }
+        });
+    });
 
     let table = { x: window.innerWidth / 2, y: window.innerHeight / 2, radius: 260 };
     let bumpers = [];
@@ -386,6 +446,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         gameState = 'PLAYING';
+        stopLobbyBgm();
         lobbyScreen.classList.add('hidden');
         lobbyScreen.style.display = 'none';
 
